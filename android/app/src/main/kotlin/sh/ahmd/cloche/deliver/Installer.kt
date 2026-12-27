@@ -153,6 +153,7 @@ object Installer {
                 installed(app, d.id)
                 continue
             }
+            if (info != null) app.store.update { it.present(apk.pkg, info.longVersionCode, info.versionName) }
             if (d.stage != Stage.Installing) continue
             val session = d.session.takeIf { it != 0 }?.let { pi.getSessionInfo(it) }
             if (session != null && session.isCommitted) continue
@@ -179,6 +180,10 @@ object Installer {
         }
         app.store.change(id) { it.copy(fresh = false) }
         app.pipeline.settle(id, Stage.Installed, "")
+        if (apk != null) {
+            val next = app.store.update { it.present(apk.pkg, apk.versionCode, apk.versionName) }
+            next.deliveries.filter { it.pkg == apk.pkg && it.stage == Stage.Ready }.forEach(app.notices::relabel)
+        }
     }
 
     internal fun failure(status: Int, message: String?): String {

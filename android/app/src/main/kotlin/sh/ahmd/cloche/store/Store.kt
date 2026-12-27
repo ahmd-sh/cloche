@@ -172,6 +172,13 @@ data class Saved(
         return base.copy(computers = list, unpaired = null)
     }
 
+    fun present(pkg: String, code: Long, name: String?) = copy(
+        deliveries = deliveries.map { d ->
+            if (d.apk?.pkg != pkg || !d.stage.installable) d
+            else d.copy(fresh = false, apk = d.apk.copy(installedCode = code, installedName = name))
+        },
+    )
+
     fun owed(d: Delivery) = d.stage.wire != null && d.reported != d.stage && computer(d.from) != null
 
     fun orphan(id: String) = copy(

@@ -97,6 +97,22 @@ class PolicyTest {
     }
 
     @Test
+    fun anInstallMakesTheNextBuildAnUpdate() {
+        val m = Manifest(1, "abc", 3, "mac", "2026-11-04T18:00:00Z", FileInfo("a.apk", 10, "00"))
+        val next = Delivery("abc", 3, m, Stage.Ready, apk = apk.copy(versionCode = 6), fresh = true, received = 2, changed = 2)
+        val other = next.copy(id = "def", apk = apk.copy(pkg = "sh.ahmd.other"))
+        val refused = next.copy(id = "ghi", stage = Stage.Blocked)
+        val s = Saved(deliveries = listOf(next, other, refused)).present(apk.pkg, 5, "0.1.0")
+        val after = s.delivery("abc")!!
+        assertFalse(s.reviews(after))
+        assertEquals(5L, after.apk?.installedCode)
+        assertEquals("0.1.0", after.apk?.installedName)
+        assertEquals(2L, after.changed)
+        assertEquals(other, s.delivery("def"))
+        assertEquals(refused, s.delivery("ghi"))
+    }
+
+    @Test
     fun storeStartsOverFromAnUnreadableFile() {
         val f = File(tmp.root, "state.json").apply { writeText("{not json") }
         assertTrue(Store(f).value.computers.isEmpty())

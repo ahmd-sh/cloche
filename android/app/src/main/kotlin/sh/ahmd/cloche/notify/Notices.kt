@@ -176,10 +176,17 @@ class Notices(private val app: Cloche) {
         drop(d, PROBLEM)
     }
 
+    fun relabel(d: Delivery) {
+        if (mine(d, BUILD)) ready(d)
+    }
+
     private fun drop(d: Delivery, id: Int) {
+        if (mine(d, id)) nm.cancel(tag(d), id)
+    }
+
+    private fun mine(d: Delivery, id: Int): Boolean {
         val tag = tag(d)
-        val mine = nm.activeNotifications.any { it.tag == tag && it.id == id && it.notification.extras.getString(DELIVERY).let { o -> o == null || o == d.id } }
-        if (mine) nm.cancel(tag, id)
+        return nm.activeNotifications.any { it.tag == tag && it.id == id && it.notification.extras.getString(DELIVERY).let { o -> o == null || o == d.id } }
     }
 
     fun relink() {
